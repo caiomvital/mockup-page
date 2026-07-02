@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Fuctura — Painel do Aluno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12142B;
+    --bg-alt: #0D0E20;
+    --card: #1C1F44;
+    --card-hi: #242863;
+    --line: #33376E;
+    --ink: #F0F1FA;
+    --muted: #8A8FB5;
+    --violet: #6C63FF;
+    --violet-dim: #4A44B8;
+    --gold: #F4B942;
+    --coral: #FF6B6B;
+    --mint: #5EEAD4;
+    --radius: 14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{ -webkit-text-size-adjust:100%; }
+
+  /* ============================================================
+     MOBILE FIRST: tudo abaixo é a base para telas pequenas.
+     Os ajustes de tablet/desktop entram só nas media queries
+     min-width no fim do arquivo — nunca o contrário.
+     ============================================================ */
+
+  body{
+    background:
+      radial-gradient(circle at 15% -10%, rgba(108,99,255,0.18), transparent 40%),
+      radial-gradient(circle at 100% 0%, rgba(244,185,66,0.10), transparent 35%),
+      var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 14px 12px 40px;
+  }
+  .wrap{ max-width: 1100px; margin: 0 auto; }
+
+  /* ---------- HUD HEADER ---------- */
+  .hud{
+    background: var(--bg-alt);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 16px;
+    display:flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hud::before{
+    content:"";
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(
+      to bottom, transparent, transparent 3px, rgba(255,255,255,0.015) 4px
+    );
+    pointer-events:none;
+  }
+  .hud-left{ display:flex; align-items:center; gap:12px; }
+  .avatar{
+    width:46px; height:46px; border-radius:11px; flex-shrink:0;
+    background: linear-gradient(145deg, var(--violet), #4038a8);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Space Grotesk'; font-weight:700; font-size:17px;
+    box-shadow: 0 0 0 3px rgba(108,99,255,0.25);
+  }
+  .hud-name{ font-family:'Space Grotesk'; font-weight:700; font-size:17px; }
+  .hud-tags{ display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+  .tag{
+    font-family:'JetBrains Mono'; font-size:10.5px; letter-spacing:.03em;
+    padding:3px 9px; border-radius:100px; border:1px solid var(--line);
+    color: var(--muted); text-transform:uppercase; white-space:nowrap;
+  }
+  .tag.unit{ color: var(--mint); border-color: rgba(94,234,212,0.35); }
+  .tag.turma{ color: var(--gold); border-color: rgba(244,185,66,0.35); }
+
+  .hud-stats{
+    display:flex; justify-content:space-between;
+    border-top: 1px solid var(--line); padding-top: 12px;
+  }
+  .stat{ text-align:left; }
+  .stat .num{
+    font-family:'JetBrains Mono'; font-weight:700; font-size:21px; line-height:1;
+  }
+  .stat .label{
+    font-size:10.5px; color:var(--muted); text-transform:uppercase;
+    letter-spacing:.06em; margin-top:5px;
+  }
+  .stat.points .num{ color: var(--gold); }
+  .stat.streak .num{ color: var(--coral); }
+  .stat.rank .num{ color: var(--mint); }
+
+  /* ---------- GRID ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .card{
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 16px;
+  }
+  .card h2{
+    font-family:'Space Grotesk'; font-size:15px; font-weight:600;
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom: 14px;
+  }
+  .card h2 .icon{ font-size:16px; }
+  .muted{ color: var(--muted); font-size:13px; }
+
+  /* ---------- RANKING ---------- */
+  .tabs{ display:flex; gap:4px; background:var(--bg-alt); padding:4px; border-radius:8px; }
+  .tab{
+    font-family:'JetBrains Mono'; font-size:11px; padding:5px 11px;
+    border-radius:6px; cursor:pointer; color:var(--muted); user-select:none;
+    text-transform:uppercase; letter-spacing:.03em;
+  }
+  .tab.active{ background: var(--violet); color:#fff; }
+
+  .rank-row{
+    display:flex; align-items:center; gap:12px;
+    padding: 10px 0; border-bottom: 1px solid var(--line);
+  }
+  .rank-row:last-child{ border-bottom:none; }
+  .rank-row.me{
+    background: linear-gradient(90deg, rgba(108,99,255,0.14), transparent);
+    margin: 0 -10px; padding: 10px; border-radius:8px; border-bottom:none;
+  }
+  .pos{
+    font-family:'JetBrains Mono'; font-weight:700; width:26px; text-align:center;
+    color: var(--muted); font-size:13px;
+  }
+  .pos.gold{ color:var(--gold); }
+  .pos.silver{ color:#C9CEDC; }
+  .pos.bronze{ color:#D8935A; }
+  .rank-name{ flex:1; font-size:13.5px; font-weight:500; }
+  .rank-name .who-tag{ font-size:11px; color:var(--muted); font-weight:400; margin-left:6px; }
+  .rank-pts{ font-family:'JetBrains Mono'; font-size:13px; color:var(--gold); }
+
+  /* ---------- PRESENÇA ---------- */
+  .presence-strip{ display:flex; gap:7px; flex-wrap:wrap; margin-bottom:14px; }
+  .day{
+    width:34px; height:34px; border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono'; font-size:11px; font-weight:700;
+    border: 1px solid var(--line);
+  }
+  .day.ok{ background: rgba(94,234,212,0.15); color: var(--mint); border-color: rgba(94,234,212,0.4); }
+  .day.pending{ background: rgba(244,185,66,0.12); color: var(--gold); border-color: rgba(244,185,66,0.35); }
+  .day.miss{ background: rgba(255,107,107,0.10); color: var(--coral); border-color: rgba(255,107,107,0.3); }
+  .day.future{ color: var(--muted); border-style:dashed; opacity:.5; }
+
+  .pending-box{
+    display:flex; align-items:center; justify-content:space-between;
+    background: var(--bg-alt); border:1px solid var(--line); border-radius:10px;
+    padding: 12px 14px; font-size:13px;
+  }
+  .pending-box .note{ color: var(--gold); }
+  .btn-wait{
+    font-family:'JetBrains Mono'; font-size:11px; color: var(--muted);
+    border:1px solid var(--line); padding:5px 10px; border-radius:6px;
+  }
+
+  /* ---------- CHECKLIST ---------- */
+  .check-item{
+    display:flex; align-items:center; gap:10px;
+    padding: 9px 0; border-bottom: 1px solid var(--line); font-size:13.5px;
+  }
+  .check-item:last-child{ border-bottom:none; }
+  .check-box{
+    width:19px; height:19px; border-radius:5px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:11px;
+  }
+  .check-box.done{ background: var(--mint); color:#0D0E20; }
+  .check-box.todo{ border:1px solid var(--line); }
+  .check-item.done span.label{ color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+  .locked-note{ font-size:11px; color: var(--muted); margin-top: 12px; display:flex; gap:6px; align-items:center; }
+
+  /* ---------- LEILÃO ---------- */
+  .auction{
+    background: var(--bg-alt); border:1px solid var(--line); border-radius:12px;
+    padding: 16px; margin-bottom: 12px;
+  }
+  .auction:last-child{ margin-bottom:0; }
+  .auction-top{ display:flex; justify-content:space-between; align-items:flex-start; }
+  .prize-name{ font-family:'Space Grotesk'; font-weight:600; font-size:14px; }
+  .prize-meta{ font-size:11.5px; color:var(--muted); margin-top:3px; }
+  .timer{
+    font-family:'JetBrains Mono'; font-size:11px; color: var(--coral);
+    border:1px solid rgba(255,107,107,0.3); background: rgba(255,107,107,0.08);
+    padding: 3px 8px; border-radius:100px;
+  }
+  .bid-row{ display:flex; align-items:center; justify-content:space-between; margin-top:12px; flex-wrap:wrap; gap:10px; }
+  .bid-current{ font-family:'JetBrains Mono'; font-size:20px; font-weight:700; color:var(--gold); }
+  .bid-current .who{ font-family:'Inter'; font-size:11px; color:var(--muted); font-weight:400; display:block; margin-top:2px;}
+  .bid-btn{
+    font-family:'JetBrains Mono'; font-size:12px; font-weight:700;
+    background: var(--violet); color:#fff; border:none; padding:9px 16px;
+    border-radius:8px; cursor:pointer; transition: transform .12s ease, background .12s ease;
+  }
+  .bid-btn:hover{ background: var(--violet-dim); transform: translateY(-1px); }
+  .bid-btn:active{ transform: translateY(0); }
+
+  footer{
+    text-align:center; margin-top:28px; font-size:11px; color:var(--muted);
+    font-family:'JetBrains Mono';
+  }
+
+  /* ============================================================
+     TABLET+ (>= 600px) — HUD volta a ficar em linha
+     ============================================================ */
+  @media (min-width: 600px){
+    body{ padding: 22px 20px 50px; }
+    .hud{
+      flex-direction: row; align-items:center; justify-content:space-between;
+      padding: 20px 24px;
+    }
+    .hud-stats{ border-top:none; padding-top:0; gap:26px; }
+    .stat{ text-align:right; }
+    .stat .num{ font-size:24px; }
+    .day{ width:34px; height:34px; }
+  }
+
+  /* ============================================================
+     DESKTOP (>= 860px) — grid de 2 colunas, mais respiro geral
+     ============================================================ */
+  @media (min-width: 860px){
+    body{ padding: 28px 20px 60px; }
+    .hud{ padding: 22px 26px; }
+    .avatar{ width:54px; height:54px; font-size:20px; }
+    .hud-name{ font-size:19px; }
+    .stat .num{ font-size:26px; }
+    .grid{ grid-template-columns: 1.3fr 1fr; gap:18px; margin-top:18px; }
+    .card{ padding: 20px 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hud">
+    <div class="hud-left">
+      <div class="avatar">RS</div>
+      <div>
+        <div class="hud-name">Rafael Souza</div>
+        <div class="hud-tags">
+          <span class="tag unit">● Fuctura</span>
+          <span class="tag turma">Turma Sábado</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud-stats">
+      <div class="stat points"><div class="num">2.847</div><div class="label">pontos</div></div>
+      <div class="stat streak"><div class="num">6🔥</div><div class="label">streak</div></div>
+      <div class="stat rank"><div class="num">#3</div><div class="label">na turma</div></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT COLUMN -->
+    <div style="display:flex; flex-direction:column; gap:18px;">
+
+      <div class="card">
+        <h2>
+          <span>🏆 Ranking</span>
+          <div class="tabs">
+            <div class="tab active" onclick="showTab('turma', this)">Turma</div>
+            <div class="tab" onclick="showTab('geral', this)">Geral</div>
+          </div>
+        </h2>
+
+        <div id="rank-turma">
+          <div class="rank-row"><span class="pos gold">1</span><span class="rank-name">Beatriz Lima</span><span class="rank-pts">3.190 pts</span></div>
+          <div class="rank-row"><span class="pos silver">2</span><span class="rank-name">João Pedro Alves</span><span class="rank-pts">3.020 pts</span></div>
+          <div class="rank-row me"><span class="pos bronze">3</span><span class="rank-name">Rafael Souza <span class="who-tag">você</span></span><span class="rank-pts">2.847 pts</span></div>
+          <div class="rank-row"><span class="pos">4</span><span class="rank-name">Camila Rocha</span><span class="rank-pts">2.611 pts</span></div>
+          <div class="rank-row"><span class="pos">5</span><span class="rank-name">Diego Farias</span><span class="rank-pts">2.398 pts</span></div>
+        </div>
+
+        <div id="rank-geral" style="display:none;">
+          <div class="rank-row"><span class="pos gold">1</span><span class="rank-name">Mariana Costa <span class="who-tag">Noite</span></span><span class="rank-pts">3.410 pts</span></div>
+          <div class="rank-row"><span class="pos silver">2</span><span class="rank-name">Beatriz Lima <span class="who-tag">Sábado</span></span><span class="rank-pts">3.190 pts</span></div>
+          <div class="rank-row"><span class="pos bronze">3</span><span class="rank-name">João Pedro Alves <span class="who-tag">Sábado</span></span><span class="rank-pts">3.020 pts</span></div>
+          <div class="rank-row me"><span class="pos">7</span><span class="rank-name">Rafael Souza <span class="who-tag">você · Sábado</span></span><span class="rank-pts">2.847 pts</span></div>
+          <div class="rank-row"><span class="pos">8</span><span class="rank-name">Camila Rocha <span class="who-tag">Sábado</span></span><span class="rank-pts">2.611 pts</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>🗓️ Presença</span><span class="muted" style="font-size:11px;">últimas 12 aulas</span></h2>
+        <div class="presence-strip">
+          <div class="day ok">S1</div><div class="day ok">S2</div><div class="day miss">S3</div>
+          <div class="day ok">S4</div><div class="day ok">S5</div><div class="day ok">S6</div>
+          <div class="day ok">S7</div><div class="day ok">S8</div><div class="day ok">S9</div>
+          <div class="day ok">S10</div><div class="day pending">S11</div><div class="day future">S12</div>
+        </div>
+        <div class="pending-box">
+          <div>Você marcou presença na <b>Aula S11</b> — <span class="note">aguardando confirmação</span> do professor.</div>
+          <div class="btn-wait">pendente</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div style="display:flex; flex-direction:column; gap:18px;">
+
+      <div class="card">
+        <h2><span>✅ Checklist do conteúdo</span></h2>
+        <div class="check-item done"><div class="check-box done">✓</div><span class="label">Variáveis e tipos de dados</span></div>
+        <div class="check-item done"><div class="check-box done">✓</div><span class="label">Estruturas condicionais</span></div>
+        <div class="check-item done"><div class="check-box done">✓</div><span class="label">Laços de repetição</span></div>
+        <div class="check-item"><div class="check-box todo"></div><span class="label">Funções e escopo</span></div>
+        <div class="check-item"><div class="check-box todo"></div><span class="label">Listas e dicionários</span></div>
+        <div class="locked-note">🔒 marcado por você é definitivo — o professor acompanha pelo seu perfil</div>
+      </div>
+
+      <div class="card">
+        <h2><span>🔨 Leilão de prêmios</span></h2>
+
+        <div class="auction">
+          <div class="auction-top">
+            <div>
+              <div class="prize-name">Camisa Fuctura Dev</div>
+              <div class="prize-meta">lance mínimo 200 · incremento +20</div>
+            </div>
+            <div class="timer">2d 04h</div>
+          </div>
+          <div class="bid-row">
+            <div class="bid-current">480 pts<span class="who">maior lance: Camila R.</span></div>
+            <button class="bid-btn" onclick="bid(this, 500)">Dar lance · 500</button>
+          </div>
+        </div>
+
+        <div class="auction">
+          <div class="auction-top">
+            <div>
+              <div class="prize-name">Caneca Terminal</div>
+              <div class="prize-meta">lance mínimo 80 · incremento +10</div>
+            </div>
+            <div class="timer">5h 12m</div>
+          </div>
+          <div class="bid-row">
+            <div class="bid-current">210 pts<span class="who">seu lance é o maior</span></div>
+            <button class="bid-btn" style="background:var(--line); cursor:default;">Você está ganhando</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>fuctura://painel-do-aluno · mockup ilustrativo, dados fictícios</footer>
+</div>
+
+<script>
+function showTab(which, el){
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('rank-turma').style.display = which === 'turma' ? 'block' : 'none';
+  document.getElementById('rank-geral').style.display = which === 'geral' ? 'block' : 'none';
+}
+function bid(btn, value){
+  btn.closest('.auction').querySelector('.bid-current').innerHTML =
+    value + ' pts<span class="who">seu lance é o maior</span>';
+  btn.textContent = 'Você está ganhando';
+  btn.style.background = 'var(--line)';
+  btn.style.cursor = 'default';
+  btn.onclick = null;
+}
+</script>
+</body>
+</html>
